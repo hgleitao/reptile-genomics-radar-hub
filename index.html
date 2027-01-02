@@ -4,6 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Reptile Genomics</title>
+<meta name="description" content="Curated non-avian reptile genomics and genetics literature across Squamata, Testudines, Crocodylia, and Rhynchocephalia." />
+<link rel="canonical" href="https://hgleitao.github.io/reptile-genomics/" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦎</text></svg>" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Reptile Genomics" />
+<meta property="og:title" content="Reptile Genomics — Curated Non-Avian Reptile Literature Hub" />
+<meta property="og:description" content="Searchable index of curated non-avian reptile genomics and genetics papers, clade coverage, and weekly digests across Squamata, Testudines, Crocodylia, and Rhynchocephalia." />
+<meta property="og:url" content="https://hgleitao.github.io/reptile-genomics/" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="Reptile Genomics" />
+<meta name="twitter:description" content="Curated non-avian reptile genomics and genetics literature hub." />
 <link rel="alternate" type="application/rss+xml" title="Reptile Genomics RSS" href="feed.xml" />
 <style>
   :root {
@@ -142,7 +153,7 @@
 <div class="hero">
   <div class="wrap">
     <header>
-      <nav class="series-nav"><a class="current" href="./">Reptiles</a><a href="amphibians/">Amphibians</a><a href="sex-chromosomes/">Sex Chromosomes</a></nav>
+      <nav class="series-nav" aria-label="Series navigation"><a class="current" aria-current="page" href="./">Reptiles</a><a href="amphibians/">Amphibians</a><a href="sex-chromosomes/">Sex Chromosomes</a></nav>
       <div class="topbar">
         <div>
           <h1>🦎 Reptile Genomics</h1>
@@ -160,7 +171,7 @@
         <div class="stat"><div class="num">61</div><div class="lbl">Preprints</div></div>
         <div class="stat"><div class="num">217</div><div class="lbl">Journals &amp; venues</div></div>
       </div>
-      <nav class="tabs">
+      <nav class="tabs" aria-label="Hub sections">
         <button class="tab active" data-tab="papers">Papers</button>
         <button class="tab" data-tab="coverage">Clade Coverage</button>
         <button class="tab" data-tab="digest">Weekly Digest</button>
@@ -173,8 +184,8 @@
 <main class="wrap">
   <section class="panel active" id="panel-papers">
     <div class="controls">
-      <input id="q" type="search" placeholder="Search titles, species, journals, DOIs, accessions…" />
-      <select id="label">
+      <input id="q" type="search" aria-label="Search papers" placeholder="Search titles, species, journals, DOIs, accessions…" />
+      <select id="label" aria-label="Filter by topic">
         <option value="">All topics</option>
         <option value="Genomics">Genomics</option>
         <option value="Genetics">Genetics</option>
@@ -184,7 +195,7 @@
         <option value="Molecular tools">Molecular tools</option>
         <option value="eDNA">eDNA</option>
       </select>
-      <select id="wtype">
+      <select id="wtype" aria-label="Filter by publication type">
         <option value="papers">Papers &amp; preprints</option>
         <option value="paper">Peer-reviewed only</option>
         <option value="preprint">Preprints only</option>
@@ -198,7 +209,7 @@
       <button class="chip" data-clade="Crocodylia">Crocodylia</button>
       <button class="chip" data-clade="Rhynchocephalia">Rhynchocephalia</button>
     </div>
-    <div class="count" id="count"></div>
+    <div class="count" id="count" aria-live="polite"></div>
     <div id="list"></div>
   </section>
 
@@ -362,7 +373,9 @@ function render() {
   const filtered = ITEMS.filter(it => {
     const tags = it.tags || [];
     if (label && !tags.includes(label)) return false;
-    if (activeClade && !(it.clades || []).includes(activeClade)) return false;
+    if (activeClade === '__other__') {
+      if ((it.clades || []).length > 0) return false;
+    } else if (activeClade && !(it.clades || []).includes(activeClade)) return false;
     const kind = it.kind || ((it.work_type || '').toLowerCase() === 'preprint' ? 'preprint' : 'paper');
     if (wtype === 'papers' && kind === 'repository') return false;
     if (wtype === 'paper' && kind !== 'paper') return false;
@@ -433,6 +446,42 @@ document.querySelectorAll('#cladeChips .chip').forEach(btn => {
 
 render();
 
+// Make clickable breakdown bars on Clade Coverage tab filter the Papers tab
+const KIND_MAP = {
+  'Peer-reviewed': 'paper',
+  'Preprint': 'preprint',
+  'Repository deposit': 'repository',
+};
+document.querySelectorAll('.bar-row.clickable').forEach(row => {
+  row.addEventListener('click', () => {
+    const fk = row.dataset.filterKind;
+    const fv = row.dataset.filterVal || '';
+    qEl.value = '';
+    lEl.value = '';
+    wEl.value = 'papers';
+    activeClade = '';
+    document.querySelectorAll('#cladeChips .chip').forEach(b => b.classList.toggle('active', b.dataset.clade === ''));
+    if (fk === 'clade') {
+      if (fv === 'General / other') {
+        activeClade = '__other__';
+        document.querySelectorAll('#cladeChips .chip').forEach(b => b.classList.remove('active'));
+      } else {
+        activeClade = fv;
+        document.querySelectorAll('#cladeChips .chip').forEach(b => b.classList.toggle('active', b.dataset.clade === fv));
+      }
+    } else if (fk === 'topic') {
+      lEl.value = fv;
+    } else if (fk === 'kind') {
+      wEl.value = KIND_MAP[fv] || 'papers';
+    } else if (fk === 'venue' || fk === 'family' || fk === 'genus') {
+      qEl.value = fv;
+    }
+    document.querySelector('.tab[data-tab="papers"]').click();
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
 // Make species binomials in Clade Coverage table clickable -> filter Papers tab
 document.querySelectorAll('#covCard td em').forEach(em => {
   const sp = em.textContent.trim();
@@ -445,6 +494,8 @@ document.querySelectorAll('#covCard td em').forEach(em => {
     qEl.value = sp;
     lEl.value = '';
     wEl.value = 'papers';
+    activeClade = '';
+    document.querySelectorAll('#cladeChips .chip').forEach(b => b.classList.toggle('active', b.dataset.clade === ''));
     document.querySelector('.tab[data-tab="papers"]').click();
     render();
     window.scrollTo({ top: 0, behavior: 'smooth' });
